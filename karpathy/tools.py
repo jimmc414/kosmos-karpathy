@@ -1,11 +1,14 @@
 import asyncio
 from dataclasses import asdict
+from pathlib import Path
 
 from dotenv import load_dotenv
 
 from .utils import load_instructions
 
-load_dotenv("karpathy/.env")
+# Load .env from the karpathy directory (parent of this file)
+_env_path = Path(__file__).parent / ".env"
+load_dotenv(_env_path)
 
 COMMON_INSTRUCTIONS = load_instructions("common_instructions")
 

@@ -10,8 +10,25 @@ def load_instructions(agent_name: str) -> str:
     # Get the directory where this file is located
     current_dir = Path(__file__).parent
     instructions_path = current_dir / "instructions.yaml"
-    with open(instructions_path, "r", encoding="utf-8") as f:
-        data = yaml.safe_load(f)
+
+    try:
+        with open(instructions_path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+    except FileNotFoundError:
+        raise FileNotFoundError(
+            f"Instructions file not found at {instructions_path}. "
+            "Please ensure instructions.yaml exists in the karpathy directory."
+        )
+    except yaml.YAMLError as e:
+        raise ValueError(f"Error parsing instructions.yaml: {e}")
+
+    if agent_name not in data:
+        available_agents = ", ".join(data.keys())
+        raise KeyError(
+            f"Agent '{agent_name}' not found in instructions.yaml. "
+            f"Available agents: {available_agents}"
+        )
+
     return data[agent_name]
 
 
@@ -158,25 +175,37 @@ def setup_uv_environment(
 def copy_env_file() -> None:
     """
     Copy the .env file from karpathy directory to sandbox directory.
+    Creates .env from .env.example if .env doesn't exist.
     """
     karpathy_env = Path("karpathy/.env")
+    karpathy_env_example = Path("karpathy/.env.example")
     sandbox_env = Path("sandbox/.env")
-    
+
+    # Check if .env exists, if not try to help user create it
     if not karpathy_env.exists():
-        print("\nWarning: .env file not found in karpathy directory")
-        print(f"  Looked for: {karpathy_env.absolute()}")
+        print("\n⚠️  Warning: .env file not found in karpathy directory")
+        print(f"   Looked for: {karpathy_env.absolute()}")
+
+        if karpathy_env_example.exists():
+            print(f"\n   Found .env.example at: {karpathy_env_example.absolute()}")
+            print("   Please copy it to .env and add your API keys:")
+            print(f"   cp {karpathy_env_example} {karpathy_env}")
+        else:
+            print("   Please create a .env file with OPENROUTER_API_KEY and AGENT_MODEL")
+
+        print("\n   The sandbox will not have environment variables until you create .env")
         return
-    
+
     try:
         # Create sandbox directory if it doesn't exist
         sandbox_env.parent.mkdir(parents=True, exist_ok=True)
-        
+
         # Copy the .env file
         shutil.copy2(karpathy_env, sandbox_env)
         print(f"\n[+] Copied .env file to {sandbox_env.absolute()}")
-        
+
     except Exception as e:
-        print(f"Error copying .env file: {e}")
+        print(f"❌ Error copying .env file: {e}")
         raise
 
 
